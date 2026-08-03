@@ -1,0 +1,22 @@
+// Properties for TARA model analysis
+// Column order must match HEADER6 in run_experiments.sh
+
+// Worst-case: probability of compromise within 20 days
+// (tighter bound keeps this non-trivial across parameter ranges)
+Pmax=? [ F<=20 "compromised" ]
+
+// Expected time to reach compromised state (worst case, unbounded)
+R{"time"}max=? [ F "compromised" ]
+
+// Best-case (defender): minimum probability of compromise within 100 days
+Pmin=? [ F<=100 "compromised" ]
+
+// Expected total security cost under optimal policy (100-day horizon)
+R{"security_cost"}min=? [ C<=100 ]
+
+// Worst-case security cost under adversarial scheduling (100-day horizon)
+// Paired with Rmin above to show the policy impact range
+R{"security_cost"}max=? [ C<=100 ]
+
+// Expected attacker dwell time in exploited-undetected state (100-day horizon)
+R{"dwell_time"}max=? [ C<=100 ]

@@ -1,0 +1,92 @@
+
+
+mdp
+
+const double epss_network;   // Initial access
+const double epss_app;		 // Execution/exploitation
+const double epss_os;	     // Persistance
+
+const double sec_measures_eff;   	// Prevention
+const double detect_eff;		 	// Detection
+const double mitigation_success;	// Response
+
+const double step_hours;
+
+formula exposure_epss = (2 * epss_network + epss_app + epss_os) / 4;
+
+formula p_progress = 0.10 + 0.10 * epss_app;
+
+module networking_system
+
+	// State variable (cyber kill-chain stages):
+	// 0 = Secure
+	// 1 = Vulnerability present, undetected         (Reconnaissance)
+	// 2 = Vulnerability detected                    (Identified / Reported)
+	// 3 = Exploited undetected 					 (Execution – stealth)
+	// 4 = Attack in progress, detected              (Impact – known)
+	// 5 = Mitigation applied                        (Recovery)
+	// 6 = Attack successful 			             (Full compromise)
+	s : [0..6] init 0;
+
+	// s=0: Secure 
+	[] s=0 -> (1 - (1 - sec_measures_eff) * exposure_epss) : (s'=0)
+	        + ((1 - sec_measures_eff) * exposure_epss)      : (s'=1);
+
+	// s=1: Vulnerability present, undetected
+	[] s=1 -> (1 - p_progress)              : (s'=1)
+	        + p_progress * detect_eff       : (s'=2)
+	        + p_progress * (1 - detect_eff) : (s'=3);
+
+	// s=2: Vulnerability detected
+	[apply_mitigation] s=2 -> 1 : (s'=5);
+	[ignore] s=2 -> epss_app       : (s'=4)
+	              + (1 - epss_app) : (s'=2);
+
+	// s=3: Exploited undetected
+	[] s=3 -> (0.40 + 0.45 * epss_os) : (s'=3)
+	        + (0.60 - 0.45 * epss_os) : (s'=4);
+
+	// s=4: Attack in progress, detected
+	[mitigate_attack] s=4 -> mitigation_success       : (s'=5)
+	                       + (1 - mitigation_success) : (s'=6);
+	[no_mitigation]   s=4 -> 0.9 : (s'=6) + 0.1 : (s'=4);
+
+	// s=5: Mitigation applied
+	[] s=5 -> 0.9 : (s'=0) + 0.1 : (s'=1);
+
+	// s=6: compromised
+	[] s=6 -> 0.95 : (s'=6) + 0.05 : (s'=0);
+
+endmodule
+
+// Rewards
+rewards "security_cost"
+  s=6 : 10;  // Full compromise
+  s=4 : 5;   // Active attack in progress
+  s=3 : 7;   // Exploited undetected
+  s=2 : 2;   // Known vulnerability
+  s=1 : 1;   // Undetected vulnerability
+  s=0 : 0;   // Secure
+endrewards
+
+rewards "mitigation_cost"
+  [apply_mitigation] true : 3;  // Proactive mitigation
+  [mitigate_attack]  true : 4;  // Reactive mitigation under attack
+endrewards
+
+rewards "dwell_time"
+  s=3 : step_hours;  // Attacker dwell time in exploited-undetected state (hours)
+endrewards
+
+rewards "time"
+  true : step_hours;  // Elapsed time per step (hours)
+endrewards
+
+// State labels
+label "secure"               = s=0;
+label "vuln_undetected"      = s=1;
+label "vuln_detected"        = s=2;
+label "exploited_undetected" = s=3;
+label "attack_in_progress"   = s=4;
+label "mitigated"            = s=5;
+label "compromised"          = s=6;

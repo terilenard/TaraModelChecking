@@ -1,0 +1,14 @@
+// Time-bounded properties for reward evolution analysis
+// T is varied externally via -const T=<value>
+// Used to show how risk and cost accumulate over a time horizon
+
+const int T;
+
+// Probability of being compromised within T steps (risk accumulation curve)
+Pmax=? [ F<=T "compromised" ]
+
+// Expected security cost accumulated over T steps (under optimal mitigation)
+R{"security_cost"}min=? [ C<=T ]
+
+// Expected mitigation cost accumulated over T steps
+R{"mitigation_cost"}min=? [ C<=T ]
